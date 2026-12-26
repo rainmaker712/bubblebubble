@@ -76,7 +76,7 @@ namespace BubbleBubble
                 // A loaded copy has its own autosave. The manual bookmark stays immutable.
                 saveKey=ManualKey+i+".auto";
                 PlayerPrefs.SetString("BirthdayRPG.recent",saveKey);
-                selectedArea=-1;atlas=growthOpen=false;hunting=b.hunting;hits.Clear();practiceWave=b.wave>=25?b.wave:25;
+                selectedArea=-1;atlas=growthOpen=false;hunting=b.hunting;hits.Clear();strokes.Clear();practiceWave=b.wave>=25?b.wave:25;
                 quest=b.progress;pantry=quest.bag;duo=b.duo;leadHeart=b.heart;
                 lead=b.lead;partner=b.partner;approach=leaf=picture=-1;after=null;
                 field=cafe=skills=title=navigating=trial=fridge=false;receipt=null;

@@ -82,9 +82,11 @@ namespace BubbleBubble
                 else if(Button(x+254,y+20,135,"보상 받기",Gold) && Stats.Claim(i)){SaveBirthday();sound.Play("hat");}
             }
         }
+        bool CloudSet=>quest.card==1 && Stats.accessory==1;
         void RelicsGUI()
         {
             Caption(65,154,830,42,$"장착 중    {Relics[Stats.accessory]}    ·    장비 등급 {Stats.Rank}    ·    무기 강화 3단계마다 등급 상승",17,Ink);
+            Caption(60,473,840,36,CloudSet?"★ 둥실 별빛 모자   ·   구름 카드 + 별빛 연필   ·   매초 MP +1":"구름 카드와 별빛 연필을 함께 착용하면 매초 MP +1",15,Plum);
             string[] effects={"","공격 +"+Stats.Rank*3,"받는 피해 −"+Stats.Rank*2,"이동 +"+Stats.Rank*15};
             for(int i=1;i<=3;i++){
                 int x=68+(i-1)*280;

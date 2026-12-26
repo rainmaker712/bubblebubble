@@ -747,8 +747,7 @@ namespace BubbleBubble
             Rect r=new(x,y,width,42);
             Pill(x,y+4,width,42,new(.04f,.07f,.17f));
             Pill(x,y,width,42,r.Contains(Event.current.mousePosition)?Color.white:color);
-            GUI.Label(r,text,new GUIStyle(GUI.skin.label){font=font,fontSize=18,
-                alignment=TextAnchor.MiddleCenter,normal={textColor=Ink}});
+            GUI.Label(r,text,CachedLabelStyle(18,Ink));
             return GUI.Button(r,GUIContent.none,GUIStyle.none);
         }
         void MealPanel()
@@ -812,7 +811,9 @@ namespace BubbleBubble
 
         void Update()
         {
-            if(birthdayMode) { BirthdayMusic(); if(HandleFiles())return; }
+            if(birthdayMode) BirthdayMusic();
+            if(HandleSettings()) return;
+            if(birthdayMode && HandleFiles()) return;
             if(birthdayMode && !Kitchen && !cafe && !Playing) { VillageUpdate(); return; }
             if(!Kitchen && !round.Dying && Input.GetKeyDown(KeyCode.T))
             {
@@ -932,9 +933,7 @@ namespace BubbleBubble
             Paint(new(x-size/2,y-size/2,size,size),color,disc);
         void Label(float y,string value,int size)
         {
-            var style = new GUIStyle(GUI.skin.label) { font=font, fontSize=size, alignment=TextAnchor.MiddleCenter };
-            style.normal.textColor = Color.white;
-            GUI.Label(new Rect(0,y,960,48),value,style);
+            GUI.Label(new Rect(0,y,960,48),value,CachedLabelStyle(size,Color.white));
         }
         static readonly Color Ink = new(.08f,.12f,.28f), Ice = new(.65f,.93f,1);
         static readonly Color[] Skies = {
@@ -1161,7 +1160,7 @@ namespace BubbleBubble
             Pill(454,66,195,12,new(.28f,.22f,.38f));
             Pill(454,66,12+183f*round.hp/round.MaxHP,12,new(1,.38f,.54f));
             GUI.Label(new Rect(298,57,148,30),round.Rainbow?RainbowQuest.Bosses[round.Region]:round.HoneyBee?"꿀벌 대장":shadow?"마법 모자의 그림자":BossNames[round.Stage],
-                new GUIStyle(GUI.skin.label){font=font,fontSize=17,alignment=TextAnchor.MiddleCenter,normal={textColor=Color.white}});
+                CachedLabelStyle(17,Color.white));
         }
         void RivalArt(SnowRound.Cloud c,float x,float y,float size)
         {
@@ -1375,7 +1374,9 @@ namespace BubbleBubble
             {
                 Friend(1,480,183,150);
                 Label(275,paused?"잠깐 쉬어 가요":"쥬공록이 물약을 챙겨 왔어요. 여기서 다시 해 봐요!",23);
-                if(birthdayMode && Button(282,421,396,"기록   ·   F5 저장     F9 불러오기",Gold))OpenFiles(false);
+                if(birthdayMode && Button(282,421,280,"기록 · F5 저장 / F9 불러오기",Gold))OpenFiles(false);
+                if(birthdayMode && Button(572,421,106,"O 설정",Ice))ToggleSettings();
+                if(!birthdayMode && paused && Button(405,421,150,"O  설정",Ice))ToggleSettings();
                 if(birthdayMode)Label(324,"H  마을로 돌아가기",17);
                 Label(369,paused?"Esc  계속하기":"Enter  재도전",20);
                 return;
@@ -1392,7 +1393,18 @@ namespace BubbleBubble
             float s=Mathf.Min(Screen.width/960f,Screen.height/540f);
             var previous=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new((Screen.width-960*s)/2,(Screen.height-540*s)/2,0),Quaternion.identity,new(s,s,1));
+            if(settingsOpen){SettingsGUI();GUI.matrix=previous;return;}
             if(birthdayMode && files){FileGUI();GUI.matrix=previous;return;}
+            if(birthdayMode && hunting && huntPaused){
+                HuntGUI();
+                Paint(new(0,0,960,540),new(.07f,.05f,.17f,.58f));
+                Panel(210,166,540,210,Plum);Panel(210,160,540,210,Paper);
+                Caption(230,180,500,52,"잠깐 쉬어 가요",28,Plum);
+                Caption(230,234,500,40,"창 전환 또는 일시정지로 사냥이 멈췄어요.",17,Ink);
+                if(Button(250,294,215,"Esc  계속하기",Gold))huntPaused=false;
+                if(Button(495,294,215,"O  설정",Ice))ToggleSettings();
+                GUI.matrix=previous;return;
+            }
             if(birthdayMode && !Kitchen && !cafe && !Playing) { VillageGUI(); AudioToast(); GUI.matrix=previous; return; }
             if(cafe) { CafePanel(); AudioToast(); GUI.matrix=previous; return; }
             GUI.DrawTextureWithTexCoords(new(0,0,960,540),lands,Cell(Playing?round.Stage:5));
