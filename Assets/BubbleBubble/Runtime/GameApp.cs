@@ -47,7 +47,7 @@ namespace BubbleBubble
             if (!ShouldBootstrap(SceneManager.GetActiveScene().path)) return;
             if (FindFirstObjectByType<GameApp>() == null) new GameObject("BubbleBubble").AddComponent<GameApp>();
         }
-        public static bool ShouldBootstrap(string scenePath) => !scenePath.StartsWith("Assets/MineCraft/");
+        public static bool ShouldBootstrap(string scenePath) => !scenePath.StartsWith("Assets/MineCraft/") && scenePath != "Assets/BubbleBubble/Scenes/Birthday.unity";
         void Awake()
         {
             Application.targetFrameRate = 60;
