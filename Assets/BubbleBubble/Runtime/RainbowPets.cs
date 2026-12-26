@@ -16,11 +16,11 @@ namespace BubbleBubble
         public List<Cat> cats=new();
         public List<Copy> copies=new();
         public int[] stock=new int[15];
-        public bool migrated;
+        public bool migrated, cozyPets;
         public int chosen, companion, stars, serial, tool;
         public static readonly int[] Tools={3,13,14};
         public Cat Current=>cats.Count==0?null:cats[chosen];
-        public int Risk=>cats.FindIndex(c=>c.Danger && c.pet!=day);
+        public int Risk=>cozyPets?-1:cats.FindIndex(c=>c.Danger && c.pet!=day);
         public void Prepare()
         {
             cats??=new();copies??=new();
@@ -88,6 +88,13 @@ namespace BubbleBubble
         void NextMorning()
         {
             foreach(var c in cats.ToArray()){
+                if(cozyPets){
+                    c.hungry=Math.Min(4,c.hungry+1);
+                    c.bored=c.id==companion&&following?0:Math.Min(4,c.bored+1);
+                    c.sick=0;
+                    c.asleep=c.id!=companion&&(day+c.id)%4==0;
+                    continue;
+                }
                 if(c.Danger&&c.pet!=day){cats.Remove(c);stars++;if(companion==c.id)companion=0;continue;}
                 c.hungry=Math.Min(6,c.hungry+1);
                 c.bored=c.id==companion&&following?0:Math.Min(4,c.bored+1);

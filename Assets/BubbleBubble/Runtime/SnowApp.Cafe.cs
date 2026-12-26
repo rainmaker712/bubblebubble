@@ -86,8 +86,7 @@ namespace BubbleBubble
         }
         void Caption(float x,float y,float w,float h,string text,int size,Color color)
         {
-            GUI.Label(new(x,y,w,h),text,new GUIStyle(GUI.skin.label){
-                font=font,fontSize=size,alignment=TextAnchor.MiddleCenter,normal={textColor=color}});
+            GUI.Label(new(x,y,w,h),text,CachedLabelStyle(size,color));
         }
         void Goods(int id,float x,float y,float size)
         {

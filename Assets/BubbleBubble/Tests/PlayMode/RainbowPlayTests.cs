@@ -32,10 +32,21 @@ namespace BubbleBubble.Tests
                 Set("growthOpen",true);Set("atlas",true);
                 for(int i=0;i<3;i++){Set("atlasTab",i);yield return null;}
                 Set("growthOpen",false);
+                for(int role=0;role<3;role++){
+                    Call("ChooseRole",false,role);
+                    q.hunt.attack1=0;
+                    var mob=q.hunt.enemies[0];
+                    mob.hp=mob.max=500;
+                    mob.pos=q.hunt.hero+Vector2.right*100;
+                    Call("FieldAction",q.hunt.hero,false,false,true,false);
+                    Assert.Less(mob.hp,500);
+                    yield return null;
+                }
                 q.hunt.hp=82;q.hunt.enemies[0].hp=8;
                 Call("OpenFiles",false);Call("UseSlot",2);
                 q.hunt.hp=1;Call("OpenFiles",true);Call("UseSlot",2);
                 var loaded=(BirthdayQuest)Get("quest");
+                Assert.AreEqual(CombatRole.Archer,loaded.growth.Role(false));
                 Assert.AreEqual(82,loaded.hunt.hp);Assert.AreEqual(8,loaded.hunt.enemies[0].hp);
                 Call("OpenHunt",true,false,14);
                 loaded.hunt.hp=0;Call("OpenHunt",true,true,-1);
@@ -50,6 +61,16 @@ namespace BubbleBubble.Tests
                 var copy=(SnowRound)Get("round");
                 Assert.IsTrue(copy.coop);Assert.AreEqual(5,copy.hp);
                 Assert.AreEqual(460,copy.first.pos.x);Assert.IsTrue((bool)Get("paused"));
+                Call("Home");Set("paused",false);
+                var student=(BirthdayQuest)Get("quest");
+                student.step=BirthdayQuest.Step.Trial;
+                Call("OpenHunt",true,false,-1);
+                Assert.IsTrue(student.hunt.lesson);
+                Assert.AreEqual(3,student.hunt.Left);
+                yield return null;
+                foreach(var mob in student.hunt.enemies)mob.hp=0;
+                Call("FinishHunt");
+                Assert.AreEqual(BirthdayQuest.Step.Badge,student.step);
             }finally{
                 for(int i=0;i<keys.Length;i++)if(old[i]==null)PlayerPrefs.DeleteKey(keys[i]);else PlayerPrefs.SetString(keys[i],old[i]);
                 PlayerPrefs.Save();

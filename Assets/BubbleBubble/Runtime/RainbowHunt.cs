@@ -8,6 +8,12 @@ namespace BubbleBubble
     [Serializable]
     public class HeroGrowth
     {
+        // Zero means the character default in saves created before selectable roles.
+        public int heroRole,heartRole,archer;
+        public CombatRole Role(bool heart){
+            int saved=heart?heartRole:heroRole;
+            return saved>=1 && saved<=3?(CombatRole)(saved-1):heart?CombatRole.Mage:CombatRole.Warrior;
+        }
         public int difficulty, catGift, accessory, awards;
         public int Rank=>1+Math.Min(3,gear/3);
         public static readonly int[] Goals={5,25,60,120,200,300};
@@ -26,11 +32,11 @@ namespace BubbleBubble
         }
         public string GiftName=>catGift==1?"발톱 부적 · 공격 +3":catGift==2?"발바닥 부적 · 이동 +20":"고양이와 친해져 보세요";
         public string Mode=>difficulty==1?"쉬움":difficulty==2?"도전":"보통";
-        public int Incoming(int area,bool boss)=>Mathf.Max(1,Mathf.RoundToInt((6+area+(boss?9:0)-(accessory==2?Rank*2:0))*(difficulty==1?.55f:difficulty==2?1.55f:1f)));
+        public int Incoming(int area,bool boss)=>Mathf.Max(1,Mathf.RoundToInt((6+area*3+(boss?9+area*4:0)-(accessory==2?Rank*2:0))*(difficulty==1?.55f:difficulty==2?1.55f:1f)));
         public float Warning(bool boss)=>(boss?1.05f:.76f)*(difficulty==1?1.5f:difficulty==2?.8f:1f);
         public int power, agility, vitality, knight, mage, gear, shards, hunts;
         public int Points(int level)=>Math.Max(0,level-1-power-agility-vitality);
-        public int Stars(int job)=>Math.Max(0,job-1-knight-mage);
+        public int Stars(int job)=>Math.Max(0,job-1-knight-mage-archer);
         public int Health(int level)=>100+level*6+vitality*14;
         public int Attack(int level)=>9+(accessory==1?Rank*3:0)+level/2+power*2+gear*4+(catGift==1?3:0);
         public float Speed=>181+(accessory==3?Rank*15:0)+(catGift==2?20:0)+Mathf.Min(120,agility*6);
@@ -44,6 +50,7 @@ namespace BubbleBubble
                 case 2:vitality++;break;
                 case 3:knight++;break;
                 case 4:mage++;break;
+                case 5:archer++;break;
                 default:return false;
             }
             return true;
@@ -62,7 +69,8 @@ namespace BubbleBubble
         {
             public int kind, hp, max;
             public bool boss;
-            public int pattern, casts;
+            public int pattern, casts, lastHero;
+            public float combo, recovery;
             public float Radius=>!boss?kind%2==1?74:58:pattern==0?124:82;
             public int Spots=>pattern==0?1:pattern==3?5:3;
             public Vector2 Spot(int i){
@@ -91,7 +99,14 @@ namespace BubbleBubble
         public int wave,hp,mp=60,focus=-1;
         public float attack1,attack2,ability1,ability2,shield,spellDelay,regen,flight,disguise,boost;
         public Vector2 hero=new(310,460), ally=new(250,490), end;
-        public bool walking,practice;
+        public bool walking,practice,lesson;
+        public int explored;
+        public void SetupLesson(){
+            lesson=true;
+            enemies.Clear();
+            foreach(var p in new[]{new Vector2(506,460),new Vector2(574,448),new Vector2(723,466)})
+                enemies.Add(new Mob{pos=p,home=p,hp=30,max=30});
+        }
         public int Area=>wave/5;
         public bool Boss=>wave%5==4;
         public bool Victory=>enemies.TrueForAll(m=>m.hp<=0);
@@ -104,7 +119,8 @@ namespace BubbleBubble
             int count=h.Boss?3:4+wave%5;
             for(int i=0;i<count;i++){
                 bool boss=h.Boss && i==count-1;
-                int life=(32+h.Area*12+wave%5*4)*(boss?5:1);
+                float scale=q.growth.difficulty==1?.75f:q.growth.difficulty==2?1.26f:1;
+                int life=Mathf.RoundToInt((boss?540+h.Area*300:42+h.Area*28+wave%5*7)*scale);
                 var p=boss?new Vector2(1180,366):new Vector2(555+i*119,240+(i*197+wave*83)%450);
                 h.enemies.Add(new Mob{kind=boss?Math.Max(0,h.Area-5):(i+wave)%7,boss=boss,
                     max=life,hp=life,pos=p,home=p,reload=.5f+i*.15f});

@@ -47,7 +47,9 @@ namespace BubbleBubble
             }
             if(R.love>=3&&Stats.catGift==0){
                 if(Button(423,384,463,"고양이의 선물   ·   이야기 듣기",Pink))choosingGift=true;
-            }else Caption(399,382,512,46,c.sick>0?"치유 전까지 매일 놀아 주거나 밥을 주세요.":Stats.catGift==0?$"고양이의 선물    친밀도 {R.love} / 3":Stats.GiftName,16,Ink);
+            }else if(Button(423,384,463,R.cozyPets?"안심 모드: 켜짐  (굶어도 떠나지 않아요)":c.sick>0?"치유 전까지 매일 돌봐 주세요  ·  안심 모드 켜기":"안심 모드: 꺼짐  (클릭해서 안심 모드 켜기)",R.cozyPets?new(.72f,.95f,.78f):Paper)){
+                R.cozyPets=!R.cozyPets;if(R.cozyPets)c.sick=0;SaveBirthday();sound.Play("select");
+            }
         }
         void ShopGUI()
         {

@@ -23,7 +23,7 @@ namespace BubbleBubble
         readonly string[] journals={
             "소원아의 초대장을 열어요","낙콩과 무닝에게 사냥을 배워요","딸기 유령을 눌러 공격해요",
             "딸기를 주워요","소원아에게 딸기를 건네요","쥬공록의 연구실에 가요",
-            "빛나는 세 방울을 모아요","연구실에 세 방울을 가져가요","구름을 두 번 눌러 연속 공격해요",
+            "빛나는 세 방울을 모아요","연구실에 세 방울을 가져가요","구름 친구에게 무기를 보여 줘요",
             "연구실에서 함께 전직해요","","어두운 그림자를 지워요","소원아와 파티를 열어요","생일 축하해!  자유 시간"
         };
         float audioUntil;
@@ -39,7 +39,7 @@ namespace BubbleBubble
             Theme theme=leaf>=0?(leaf<2?Theme.Title:Theme.Village):cafe?Theme.Cafe:pantry.fresh || picture==8 || receipt!=null?Theme.Party:
                 title?Theme.Title:hunting?(Hunt.Boss?Theme.Boss:Theme.Meadow):field?Theme.Meadow:Playing?(round.Arena || round.HoneyBee?Theme.Boss:Theme.Dungeon):
                 quest.step==Step.Done?Theme.Party:Theme.Village;
-            sound.Track(theme,!cafe && (paused || growthOpen || skills || picture>=0 && picture!=8));
+            sound.Track(theme,!cafe && (paused || huntPaused || settingsOpen || growthOpen || skills || picture>=0 && picture!=8));
         }
         void AudioToast()
         {
@@ -191,19 +191,14 @@ namespace BubbleBubble
                 case Step.Potion:
                     Talk(3,"포치코와 하트링","세 방울로 해독제를 만들었어!\n낙콩과 무닝이 다시 움직여!",()=>
                         Talk(4,"아기 요정","나도 만들어 볼래. 앗, 다른 물약이야!",()=>
-                        Talk(5,"엄마 요정과 마법 모자","하트링, 미안해. 이 마법 모자를 선물할게.\n“안녕! 구름을 두 번 눌러 봐. 연속 공격이야!”",()=>Pass(s)))); break;
+                        Talk(5,"엄마 요정과 마법 모자","하트링, 미안해. 이 마법 모자를 선물할게.\n“검, 별 지팡이, 활이 들어 있어. 구름에게 보여 줘!”",()=>Pass(s)))); break;
                 case Step.Trial:
-                    if(Time.time>=bubbleUntil)
-                    {
-                        bubbleUntil=Time.time+quest.Duration;
-                        sound.Play("bounce"); Hint("지금 구름을 한 번 더 눌러 눈을 쏴요!");
-                    }
-                    else { bubbleUntil=0; Pass(s); Hint("연속 공격 성공! 구름 카드 획득"); }
+                    Talk(5,"구름 친구의 무기 수업","내 구름 분신 셋을 맞혀 봐! 반격하지 않을게.\n1 검 · 2 지팡이 · 3 활로 바꾸고 적을 눌러 봐.",()=>OpenHunt(true));
                     break;
                 case Step.Badge:
-                    Talk(5,"첫 전직  ·  눈꽃 기사와 하트 마법사","포치코와 하트링, 이제 모험을 떠날 준비가 됐어!\n기술은 언제든 K 키로 바꿀 수 있어.",()=>{Pass(s);atlas=false;skills=true;}); break;
+                    Talk(5,"첫 전직  ·  마법 모자의 세 가지 무기","수첩에서 이름 아래 버튼을 눌러 무기를 골라 봐.\n검은 앞줄, 지팡이는 무리, 활은 먼 적을 노려!",()=>{Pass(s);atlas=false;skills=true;}); break;
                 case Step.Travel:
-                    Talk(6,Goal,"적을 누르면 다가가서 공격해요. 빨간 원은 피하세요.\nG는 직업 기술, K는 성장과 난이도, Esc는 귀환이에요.",()=>OpenHunt()); break;
+                    Talk(6,Goal,"재료를 숨긴 부하들을 따라가면 보스가 나와요.\n적을 눌러 공격해요. 1 검 · 2 지팡이 · 3 활 · G 기술",()=>OpenHunt()); break;
                 case Step.Shadow:
                     Talk(7,"쥬공록과 엄마 요정","엄마 요정의 보호막 안으로!\n하트링이 병을 열고 포치코가 해독제를 뿌렸어요!",()=>Pass(s)); break;
                 case Step.Party:
@@ -233,6 +228,8 @@ namespace BubbleBubble
             destination=Bound(index<0?point:spots[index]);
             navigating=true;
         }
+        static readonly Vector2 WarpPoint=new(860,292);
+        bool warpInside;
         void VillageUpdate()
         {
 
@@ -280,6 +277,12 @@ namespace BubbleBubble
             else if((partner-lead).magnitude>65) partner=Vector2.MoveTowards(partner,lead,stride*1.1f);
             stepA=AdvanceStride(stepA,previousLead,lead);
             stepB=AdvanceStride(stepB,previousPartner,partner);
+            bool portal=(lead-WarpPoint).magnitude<33;
+            if(portal && !warpInside){
+                warpInside=true;skills=atlas=true;atlasTab=0;selectedArea=-1;navigating=false;
+                sound.Play("gate");return;
+            }
+            warpInside=portal;
             if(ok || Key(KeyCode.F) || Key(KeyCode.Period))
             {
                 navigating=false;
@@ -315,6 +318,7 @@ namespace BubbleBubble
             Paint(new(0,0,960,540),new(.15f,.08f,.24f,.40f));
             Panel(46,32,868,480,Plum);Panel(46,25,868,480,Paper);
             Caption(66,33,828,57,"포치코와 하트링의 모험",31,Plum);
+            if(Button(790,34,98,"O  설정",Ice))ToggleSettings();
             Panel(73,98,398,253,new(1,.87f,.87f));Panel(489,98,398,253,new(.82f,.91f,1));
             Caption(75,106,394,40,"1부    생일 대모험",21,Plum);
             Caption(489,106,398,40,"2부    사라진 무지개와 두 명의 소원아",20,Plum);
@@ -330,7 +334,7 @@ namespace BubbleBubble
             if(Button(279,417,191,"V  그림책",Ice))TurnBook(0);
             if(Button(489,417,192,"2부 함께하기",Pink))StartRainbow(3);
             if(Button(693,417,194,"F9  불러오기",Ice))OpenFiles(true);
-            Caption(66,464,828,34,"J  필드 사냥       K  성장 수첩       F5  저장       M  음소거      [  ]  음악      -  =  효과음",15,Plum);
+            Caption(66,464,828,34,"J  필드 사냥      K  성장 수첩      F5  저장      O  설정      M  음소거      [ ]  음악      - =  효과음",15,Plum);
         }
         void TownSpot(int i)
         {
@@ -372,6 +376,8 @@ namespace BubbleBubble
             GUIUtility.RotateAroundPivot(7*sway+(heart?-1:1)*18*Mathf.Sin(swing*Mathf.PI),pivot);
             Friend(heart?0:4,pivot.x,pivot.y,76+6*swing);
             GUI.matrix=saved;
+            HeldWeapon(pivot,heart,hunting);
+            if(CloudSet)Sticker("spark",pivot.x-14,pivot.y-32,22,22);
         }
         void VillageGUI()
         {
@@ -388,6 +394,9 @@ namespace BubbleBubble
                 var dot=Vector2.Lerp(lead,end,(j+Time.time*2%1)/11);
                 Dot(dot.x,dot.y,6,Color.white);Dot(dot.x,dot.y,4,Gold);
             }
+            Dot(WarpPoint.x,WarpPoint.y,68+6*Mathf.Sin(Time.time*4),Ice);
+            Sticker("rainbow",WarpPoint.x,WarpPoint.y,55,52);
+            Pill(803,321,114,25,Plum);Caption(803,321,114,25,"여행 포탈",15,Gold);
             for(int i=0;i<spots.Length;i++) if(Shown(i)) TownSpot(i);
             if(R.following) Sticker("kitty",lead.x-46,lead.y-14+3*Mathf.Sin(Time.time*6),48,40);
             TownHero(partner,!leadHeart,stepB); TownHero(lead,leadHeart,stepA);
@@ -424,8 +433,9 @@ namespace BubbleBubble
                 Caption(246,405,468,39,tip,17,Gold);
             }
             Panel(10,470,940,61,Plum);
-            Caption(19,477,694,45,duo?"포치코  WASD · F     하트링  방향키 · 마침표     C 냉장고    Esc 메뉴":
-                "클릭 또는 방향키 이동    Space 대화    Tab 교대    C 냉장고    Esc 메뉴",16,Paper);
+            Caption(19,477,572,45,duo?"포치코 WASD·F   하트링 방향키·.   C 냉장고   Esc 메뉴":
+                "클릭·방향키 이동   Space 대화   Tab 교대   C 냉장고",15,Paper);
+            if(Button(600,478,114,"O  설정",Paper))ToggleSettings();
             if(Button(725,478,211,"목표로 걸어가기",Gold)) Go(target,default);
             var ev=Event.current;
             if(ev.type==EventType.MouseDown && ev.button==0 && ev.mousePosition.y>78 && ev.mousePosition.y<466)
