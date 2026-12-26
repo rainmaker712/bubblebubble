@@ -36,8 +36,9 @@ namespace BubbleBubble
         }
         void NextPage()
         {
+            if(quest.NeedsStory){OpenStoryHunt();return;}
             switch(R.chapter){
-                case Ch.Adopt:OpenDesk(Desk.Shop);return;
+                case Ch.Adopt:if(R.Has(0) && R.Has(1))break;OpenDesk(Desk.Shop);return;
                 case Ch.Cook:OpenDesk(Desk.Diner);return;
                 case Ch.Manor:
                     if(R.failed){OpenDesk(Desk.Room);Hint("하룻밤 자고 다시 도전해요.");return;}
@@ -47,7 +48,6 @@ namespace BubbleBubble
                 case Ch.Cannon:R.spell=8;break;
             }
             R.chapter++;
-            if(R.chapter==Ch.Adopt && R.Has(0) && R.Has(1))R.chapter=Ch.Cook;
             sound.Play(R.chapter==Ch.Party?"party":"speak");
             OpenDesk(Desk.Story);
         }
@@ -153,7 +153,7 @@ namespace BubbleBubble
             if(journey){
                 if(Button(435,371,227,"필드 사냥",Gold))OpenHunt();
                 ModeButton(675,371,227);
-            }else if(Button(526,371,285,p.action+"   ›",Gold))NextPage();
+            }else if(Button(526,371,285,quest.NeedsStory?"사냥  ·  "+quest.StoryGoal:p.action+"   ›",Gold))NextPage();
             if(!journey && Button(73,388,295,"J    자유 사냥  ·  성장",Ice))OpenHunt(true);
         }
     }

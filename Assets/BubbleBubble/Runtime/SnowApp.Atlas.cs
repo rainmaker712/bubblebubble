@@ -17,9 +17,9 @@ namespace BubbleBubble
         {
             Paint(new(0,0,960,540),new(.08f,.04f,.19f,.77f));
             Panel(36,24,888,496,Plum);Panel(36,18,888,496,Paper);
-            string[] tabs={"여행 지도","퀘스트 일지","장비"};
-            for(int i=0;i<3;i++)
-                if(Button(60+170*i,35,158,tabs[i],i==atlasTab?Gold:Ice)){
+            string[] tabs={"여행 지도","퀘스트 일지","장비","카드"};
+            for(int i=0;i<tabs.Length;i++)
+                if(Button(60+131*i,35,121,tabs[i],i==atlasTab?Gold:Ice)){
                     atlasTab=i;sound.Play("select");
                 }
             if(Button(589,35,145,"K   성장",Pink))atlas=false;
@@ -30,7 +30,31 @@ namespace BubbleBubble
             Caption(65,99,827,42,"오늘의 모험     /     "+objective,18,Paper);
             if(atlasTab==0)RouteGUI();
             else if(atlasTab==1)TasksGUI();
-            else RelicsGUI();
+            else if(atlasTab==2)RelicsGUI();
+            else CardBook();
+        }
+        int cardChoice;
+        void CardBook(){
+            string Label(int id)=>id==0?"비어 있음":Traits[id-1];
+            Caption(60,149,838,37,"★ 정예와 보스를 잡아 카드를 모아요. 같은 카드를 두 곳에 끼울 수 있어요.",17,Ink);
+            for(int i=0;i<7;i++){
+                int x=70+i*118;
+                bool owned=(Stats.cards&(1<<i))!=0;
+                Panel(x,193,106,121,cardChoice==i+1?Gold:owned?Ice:new(.86f,.84f,.89f));
+                Sticker(RainbowQuest.Monsters[i],x+53,235,70,68);
+                Caption(x,271,106,34,owned?Traits[i]:Traits[i]+" · 잠김",14,Plum);
+                if(owned && GUI.Button(new(x,193,106,121),GUIContent.none,GUIStyle.none)){
+                    cardChoice=i+1;sound.Play("select");
+                }
+            }
+            Caption(60,323,838,40,"선택한 종류에게 주는 피해 +25%   /   받는 피해 −25%    ·    같은 카드 두 장은 이동 +24",16,Plum);
+            for(int i=0;i<2;i++){
+                int id=i==0?Stats.weaponCard:Stats.ribbonCard;
+                if(Button(70+417*i,375,400,(i==0?"무기":"리본")+"   "+Label(id)+"   ›   "+(cardChoice==id?"해제":Label(cardChoice)),i==0?Ice:Pink)){
+                    if(Stats.Wear(cardChoice==id?0:cardChoice,i==1)){sound.Play("crystal");SaveBirthday();}
+                }
+            }
+            Caption(60,436,838,40,Stats.CardSet?"★ "+Label(Stats.weaponCard)+" 쌍둥이 날개   ·   이동 +24":"카드를 고르고 무기나 리본을 눌러요.",18,Ink);
         }
         void RouteGUI()
         {
@@ -50,9 +74,20 @@ namespace BubbleBubble
                 Caption(p.x-41,p.y-32,135,30,AreaName(i*5),15,Ink);
                 Caption(p.x-41,p.y,135,29,current?"진행 중  "+(progress%5+1)+"/5":cleared?"완료  ·  재방문":"잠김",14,Plum);
                 if(GUI.Button(new(p.x-96,p.y-36,192,77),GUIContent.none,GUIStyle.none)){
+                    if(Event.current.mousePosition.y>=p.y+18 && (Stats.treasures & 1<<i)!=0){
+                        Stats.EquipCharm(Stats.charm==i+1?0:i+1);SaveBirthday();sound.Play("crystal");return;
+                    }
                     if(current || cleared){selectedArea=i;sound.Play("select");return;}
                     sound.Play("retry");
                 }
+            }
+            for(int i=0;i<12;i++){
+                var p=Node(i);
+                if((Stats.seals & (1<<i))!=0)Caption(p.x-100,p.y-44,36,32,"★",20,Plum);
+                if((Stats.treasures & (1<<i))==0)continue;
+                var r=new Rect(p.x-95,p.y+18,190,19);
+                Pill(r.x,r.y,r.width,r.height,Stats.charm==i+1?Plum:new Color(.96f,.97f,1));
+                Caption(r.x,r.y,r.width,r.height,Emblems[i]+" · "+(i%3==0?"공격 +3":i%3==1?"치명타 MP +7":"치명타 HP +9"),13,Stats.charm==i+1?Gold:Ink);
             }
             if(selectedArea>=0 && (quest.CanVisit(selectedArea) || journey && selectedArea==progress/5)){
                 Caption(61,443,202,42,AreaName(selectedArea*5),17,Ink);
@@ -66,7 +101,7 @@ namespace BubbleBubble
                 }
                 return;
             }
-            Caption(60,442,836,43,"노란 곳은 이야기 계속하기    ·    파란 곳은 자유 사냥    ·    회색은 이야기를 진행하면 열려요",16,Plum);
+            Caption(60,442,836,43,$"꼬부이 친밀도 {Stats.bond}   ·   금빛 별을 찾아 보물을 얻으세요   ·   보유 부적은 아래에서 선택",16,Plum);
         }
         void TasksGUI()
         {
