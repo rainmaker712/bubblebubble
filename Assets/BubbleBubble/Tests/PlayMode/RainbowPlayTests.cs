@@ -30,7 +30,7 @@ namespace BubbleBubble.Tests
                 Set("saveKey","Rainbow.Test");Set("quest",q);Set("pantry",q.bag);
                 Call("Begin",3);Call("OpenHunt",false,false,-1);
                 Set("growthOpen",true);Set("atlas",true);
-                for(int i=0;i<3;i++){Set("atlasTab",i);yield return null;}
+                for(int i=0;i<4;i++){Set("atlasTab",i);yield return null;}
                 Set("growthOpen",false);
                 for(int role=0;role<3;role++){
                     Call("ChooseRole",false,role);
@@ -40,6 +40,11 @@ namespace BubbleBubble.Tests
                     mob.pos=q.hunt.hero+Vector2.right*100;
                     Call("FieldAction",q.hunt.hero,false,false,true,false);
                     Assert.Less(mob.hp,500);
+                    int before=mob.hp;
+                    q.hunt.charge=5;
+                    Call("Ultimate");
+                    Assert.Less(mob.hp,before);
+                    Assert.AreEqual(0,q.hunt.charge);
                     yield return null;
                 }
                 q.hunt.hp=82;q.hunt.enemies[0].hp=8;

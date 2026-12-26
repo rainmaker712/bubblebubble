@@ -33,7 +33,7 @@ namespace BubbleBubble
             if(c==null){OpenDesk(Desk.Room);return;}
             if(choosingGift){GiftGUI();return;}
             Panel(48,123,344,282,Color.white);
-            Caption(52,132,336,42,$"고양이 {c.id}   ·   {R.chosen+1} / {R.cats.Count}",21,Plum);
+            Caption(52,132,336,42,$"{c.Personality} {c.id}   ·   {R.chosen+1} / {R.cats.Count}",21,Plum);
             Sticker("kitty",219,249,185,c.asleep?91:142);
             if(c.asleep)Caption(286,180,78,36,"Zzz",21,Plum);
             if(Button(70,339,136,"이전",Ice))R.chosen=(R.chosen+R.cats.Count-1)%R.cats.Count;
@@ -61,6 +61,7 @@ namespace BubbleBubble
                 Sticker(RQ.Icons[i],x+31,y+26,52,44);
                 Caption(x+57,y+5,113,40,RQ.Goods[i],16,Ink);
                 if(Button(x+8,y+48,156,RQ.Prices[i].ToString("N0")+"원",Gold)){
+                    if(needed && quest.NeedsStory){OpenStoryHunt();return;}
                     if(!R.Buy(i)){Hint("햄버거를 팔거나 집에서 나무를 돌봐 주세요.");return;}
                     sound.Play("coin");SaveBirthday();
                     if(needed && R.chapter==Ch.Cook)OpenDesk(Desk.Story);
@@ -141,6 +142,7 @@ namespace BubbleBubble
             }
             if(Button(405,371,434,"손님에게 건네기",Pink)){
                 bool first=R.chapter==Ch.Cook;
+                if(first && quest.NeedsStory){OpenStoryHunt();return;}
                 if(!R.Serve()){Hint(R.harvest==0?"먼저 씨앗을 심고 하룻밤 자세요.":"주문에 적힌 재료만 골라 주세요.");return;}
                 sound.Play("coin");SaveBirthday();
                 if(first)OpenDesk(Desk.Story);

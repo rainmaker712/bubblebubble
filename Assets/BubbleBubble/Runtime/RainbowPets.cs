@@ -9,6 +9,8 @@ namespace BubbleBubble
         {
             public int id, hungry, bored, sick, pet, bond;
             public bool asleep;
+            public int Trait=>id%3;
+            public string Personality=>Trait==1?"날쌘 탐험가":Trait==2?"용감한 사냥꾼":"다정한 치유사";
             public bool Danger=>sick>=5 && hungry>=5;
             public string Mood=>sick>0?"아파요":asleep?"새근새근":hungry>=3?"배고파요":bored>=3?"답답해요":"기분 좋아요";
         }
@@ -19,6 +21,7 @@ namespace BubbleBubble
         public bool migrated, cozyPets;
         public int chosen, companion, stars, serial, tool;
         public static readonly int[] Tools={3,13,14};
+        public int FieldTrait=>following && hunger<3 && cats!=null?cats.Find(c=>c.id==companion)?.Trait??-1:-1;
         public Cat Current=>cats.Count==0?null:cats[chosen];
         public int Risk=>cozyPets?-1:cats.FindIndex(c=>c.Danger && c.pet!=day);
         public void Prepare()

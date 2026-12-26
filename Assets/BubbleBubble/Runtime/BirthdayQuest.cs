@@ -3,7 +3,7 @@ using System;
 namespace BubbleBubble
 {
     [Serializable]
-    public sealed class BirthdayQuest
+    public sealed partial class BirthdayQuest
     {
         public enum Step { Invite, Teachers, Ghost, Berry, Delivery, Lab, Gather, Potion, Trial, Badge, Travel, Shadow, Party, Done }
         public Step step;
@@ -13,14 +13,29 @@ namespace BubbleBubble
         public bool hasSuspended;
         public int Completed=>step==Step.Done?25+rainbow.cleared:wave;
         public bool CanVisit(int area)=>area>=0 && area<12 && Completed>area*5;
-        public void SwitchField(int index,bool training,bool restart){
-            if(hasHunt && !restart && hunt.practice==training && hunt.wave==index)return;
-            if(training && hasHunt && !hunt.practice){
+        public void SwitchField(int index,bool training,bool restart,int storyId=0){
+            if(hasHunt && !restart && hunt.practice==training && hunt.wave==index && hunt.storyId==storyId)return;
+            if(training && storyId==0 && hasHunt && (!hunt.practice || hunt.storyId!=0)){
                 suspended=hunt;hasSuspended=true;
             }
-            hunt=!training && !restart && hasSuspended && suspended!=null && suspended.wave==index
-                ?suspended:RainbowHunt.Create(this,index,training);
-            if(!training){hasSuspended=false;suspended=null;}
+            bool restore=(!training || storyId!=0) && !restart && hasSuspended && suspended!=null && suspended.wave==index && suspended.storyId==storyId;
+            hunt=restore?suspended:RainbowHunt.Create(this,index,training);
+            hunt.storyId=storyId;
+            if(storyId!=0 && !restore){
+                if(hunt.Strawberry && hunt.enemies.Count>5)hunt.enemies.RemoveRange(5,hunt.enemies.Count-5);
+                if(hunt.Strawberry && hunt.enemies.Count<5){
+                    var p=new UnityEngine.Vector2(997,420);
+                    hunt.enemies.Add(new RainbowHunt.Mob{kind=2,hp=65,max=65,pos=p,home=p});
+                }
+                // Short story encounters also need to work with starter gear.
+                int attack=growth.Attack(Level);
+                int extra=growth.difficulty==1?-1:growth.difficulty==2?1:0;
+                foreach(var mob in hunt.enemies){
+                    int hits=(mob.boss?13:mob.elite?6:4)+extra;
+                    mob.hp=mob.max=Math.Min(mob.max,attack*hits);
+                }
+            }
+            if(!training || storyId!=0){hasSuspended=false;suspended=null;}
             hasHunt=true;
         }
                 public int fieldWins, drops, wave, experience, practice, card;

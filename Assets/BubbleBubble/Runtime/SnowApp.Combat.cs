@@ -60,7 +60,7 @@ namespace BubbleBubble
             }
             Vector2 aim=id<0?pos:h.enemies[id].pos;
             int rank=k==0?Stats.knight:k==1?Stats.mage:Stats.archer;
-            int power=Stats.Attack(quest.Level)+(h.boost>0?6:0);
+            int power=Stats.Attack(quest.Level)+(R.FieldTrait==2?4:0)+Stats.WeaponAttack+(h.boost>0?6:0);
             if(cast){
                 if(right)h.ability2=3;else h.ability1=3;
                 h.mp-=12;
@@ -73,6 +73,13 @@ namespace BubbleBubble
             }
             strokes.Add((role,heart,cast,pos,aim,Time.time));
             sound.Play(k==0?cast?"crystal":"kick":k==1?cast?"magic":"heart":cast?"gate":"shot");
+            bool critical=id>=0 && h.RecordHit();
+            if(id>=0)h.charge=Mathf.Min(5,h.charge+1);
+            if(critical){
+                sound.Play("crystal");hits.Add((aim+Vector2.up*48,"★ 치명타!",Time.time,Gold));
+                if(Stats.CharmPower==2)h.mp=Mathf.Min(60,h.mp+7);
+                if(Stats.CharmPower==3)h.hp=Mathf.Min(Stats.Health(quest.Level),h.hp+9);
+            }
             for(int i=0;i<h.enemies.Count;i++){
                 var m=h.enemies[i];
                 if(m.hp<=0 || (i!=id && !CombatRules.Covers(role,cast,pos,aim,m.pos)))continue;
@@ -83,17 +90,28 @@ namespace BubbleBubble
                 if(!m.boss && m.telegraph<=0 && k==0)m.pos=RainbowHunt.Clamp(m.pos+(m.pos-pos).normalized*(cast?18:4));
                 float scale=cast?(k==2?2.25f:1.65f):k==0?1.32f:k==1?1.39f:.68f;
                 if(!cast && k==1 && i!=id)scale*=.65f;
+                if(m.boss && h.Area==11 && m.telegraph>0)scale*=k==h.mirrorRole?.7f:1.5f;
+                if(k==1 && (Stats.seals&8)!=0)scale*=1.2f;
+                if(critical && (Stats.seals&1024)!=0 && !m.boss)m.stun=1;
+                if(critical && (Stats.seals&32)!=0)h.hp=Mathf.Min(Stats.Health(quest.Level),h.hp+6);
+                if(m.boss && h.Area==1)scale*=m.recovery>0?1.5f:.8f;
                 if(combo)scale*=1.25f;
+                if(critical)scale*=1.5f;
+                if(Stats.weaponCard==m.kind+1)scale*=1.25f;
                 if(m.recovery>0)scale*=1.2f;
                 hitPause=Mathf.Max(hitPause,cast || combo?.095f:.034f);
                 if(cast && m.boss)shake=.16f;
-                DamageField(m,Mathf.Max(1,Mathf.RoundToInt((power+rank)*scale)+(cast?rank*3+12:0)));
+                DamageField(m,Mathf.Max(1,Mathf.RoundToInt((power+rank)*scale)+(cast?rank*3+12:0)),critical);
             }
         }
         static Vector2 Turn(Vector2 d,float angle)=>new(d.x*Mathf.Cos(angle)-d.y*Mathf.Sin(angle),d.x*Mathf.Sin(angle)+d.y*Mathf.Cos(angle));
+        // Compose in the 960x540 design space before applying screen scale and letterboxing.
+        static Matrix4x4 Around(Vector2 pivot,float degrees){
+            return Matrix4x4.TRS(pivot,Quaternion.Euler(0,0,degrees),Vector3.one)*Matrix4x4.Translate(-pivot);
+        }
         void WeaponLine(Vector2 a,Vector2 b,float width,Color c){
             var matrix=GUI.matrix;
-            GUIUtility.RotateAroundPivot(Vector2.SignedAngle(Vector2.right,b-a),a);
+            GUI.matrix=matrix*Around(a,Vector2.SignedAngle(Vector2.right,b-a));
             Paint(new(a.x,a.y-width/2,(b-a).magnitude,width),c);
             GUI.matrix=matrix;
         }
@@ -114,46 +132,36 @@ namespace BubbleBubble
                     active=true;break;
                 }
             }
-            if(role==CombatRole.Archer && !active)dir=Vector2.right;
-            var n=new Vector2(-dir.y,dir.x);
-            var hand=center+(active?dir*27:new Vector2(26,9));
-            Vector2 P(float x,float y=0)=>hand+dir*x+n*y;
-            void Trim(Vector2 a,Vector2 b,float w,Color c){
-                WeaponLine(a,b,w+3,Ink);WeaponLine(a,b,w,c);
+            // Heart already carries a hand-drawn wand. Keep its silhouette at rest.
+            if(heart && role==CombatRole.Mage && !active)return;
+            if(heart && !active)dir.x=-dir.x;
+            if(role==CombatRole.Archer && !active)dir=heart?Vector2.left:Vector2.right;
+            var hand=center+(active?dir*24:new Vector2(heart?-20:20,12));
+            if(role==CombatRole.Archer){
+                if(!active)hand+=dir*12;
+                var normal=new Vector2(-dir.y,dir.x);
+                var notch=hand-dir*(17+10*draw);
+                for(int sign=-1;sign<=1;sign+=2)
+                    WeaponLine(hand-dir*17+normal*(31*sign),notch,1.6f,Ink);
+                if(draw>0)Arrow(notch+dir*47,dir,false);
             }
-            if(role==CombatRole.Warrior){
-                Trim(P(-10),P(12),6,Plum);
-                Trim(P(9),P(45),11,Ice);
-                Trim(P(43,-5),P(56),3,Ice);Trim(P(43,5),P(56),3,Ice);
-                WeaponLine(P(10),P(52),4,Color.white);
-                Trim(P(12,-13),P(12,13),5,Gold);
-                Dot(P(12).x,P(12).y,8,Pink);
-            }else if(role==CombatRole.Mage){
-                Trim(P(-20),P(37),6,Plum);
-                Trim(P(25,-7),P(25,7),4,Gold);
-                for(int i=0;i<5;i++){
-                    var a=Turn(dir,i*1.256637f);
-                    Trim(P(41),P(41)+a*14,6,Gold);
-                }
-                Dot(P(41).x,P(41).y,12,Pink);
-                Dot(P(41).x,P(41).y,6,Paper);
-            }else{
-                for(int sign=-1;sign<=1;sign+=2){
-                    Trim(P(2),P(-4,19*sign),5,Gold);
-                    Trim(P(-4,19*sign),P(-17,31*sign),4,Gold);
-                    WeaponLine(P(-17,31*sign),P(-17-12*draw),2,Ink);
-                }
-                if(!active || draw>0)Arrow(P(23-12*draw),dir,false);
+            if(Stats.Tier>0){
+                Color glow=Stats.Tier switch{1=>new(.45f,1,.55f),2=>Ice,3=>new(.8f,.48f,1),_=>Gold};
+                for(int j=0;j<Stats.Tier;j++)Dot(hand.x+dir.x*(7+j*9),hand.y+dir.y*(7+j*9),9,glow);
             }
+            WeaponArt((int)role,hand,dir);
+        }
+        static readonly string[] WeaponNames={"iceblade","starwand","leafbow","feather"};
+        readonly Texture2D[] weaponArt=new Texture2D[4];
+        void WeaponArt(int id,Vector2 grip,Vector2 direction){
+            if(!weaponArt[id])weaponArt[id]=Resources.Load<Texture2D>("Snow/"+WeaponNames[id]);
+            var matrix=GUI.matrix;
+            GUI.matrix=matrix*Around(grip,Vector2.SignedAngle(Vector2.right,direction));
+            GUI.DrawTexture(new Rect(grip.x-32,grip.y-48,96,96),weaponArt[id]);
+            GUI.matrix=matrix;
         }
         void Arrow(Vector2 head,Vector2 d,bool skill){
-            Vector2 n=new(-d.y,d.x);
-            WeaponLine(head-d*48,head,6,Ink);WeaponLine(head-d*48,head,3,Gold);
-            for(int j=-1;j<=1;j+=2){
-                WeaponLine(head,head-d*13+n*8*j,7,Ink);
-                WeaponLine(head,head-d*13+n*8*j,4,skill?Ice:Paper);
-                WeaponLine(head-d*36,head-d*46+n*6*j,5,Pink);
-            }
+            WeaponArt(3,head-d*24,d);
         }
         void CombatEffects(){
             strokes.RemoveAll(s=>Time.time-s.time>.32f);
@@ -170,6 +178,13 @@ namespace BubbleBubble
                     }
                 }else if(s.role==CombatRole.Mage){
                     if(t<.36f)WeaponLine(a+d*68,b,5,Pink);
+                    if(s.skill){
+                        var bolt=b+new Vector2(20,-128);
+                        for(int j=1;j<=6;j++){
+                            var next=b+new Vector2(j==6?0:12*(j%2==0?1:-1),-128+j*21);
+                            WeaponLine(bolt,next,6,Gold);bolt=next;
+                        }
+                    }
                     for(int i=0;i<10;i++){
                         float angle=i*Mathf.PI/5+t;
                         float radius=(s.skill?158:86)*Mathf.Min(1,t*2);
@@ -181,6 +196,10 @@ namespace BubbleBubble
                     Vector2 head=Vector2.Lerp(a+d*42,s.skill?a+d*420:b,(t-.22f)/.78f);
                     if(s.skill)WeaponLine(a,head,12,new Color(.4f,1,.85f,.45f));
                     Arrow(head,d,s.skill);
+                    if(s.skill)foreach(int side in new[]{-1,1}){
+                        var ray=Turn(d,side*.12f);
+                        Arrow(a+ray*(head-a).magnitude,ray,true);
+                    }
                 }
             }
         }

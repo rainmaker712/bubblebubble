@@ -807,12 +807,13 @@ namespace BubbleBubble
             else if(!pantry.fresh && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-burgerOrders")>=0) OpenCafe(4);
             Debug.Log($"Snow ready: {story.title}, artwork {sketch?.width}, bosses {bosses?.width}, scenery {lands?.width}");
         }
-        void OnDestroy() { sound?.Dispose(); Destroy(disc); if(sky)Destroy(sky); }
+        void OnDestroy() { foreach(var texture in portraits)if(texture)Destroy(texture);sound?.Dispose(); Destroy(disc); if(sky)Destroy(sky); }
 
         void Update()
         {
             if(birthdayMode) BirthdayMusic();
             if(HandleSettings()) return;
+            if(birthdayMode && duelMenu){DuelUpdate();return;}
             if(birthdayMode && HandleFiles()) return;
             if(birthdayMode && !Kitchen && !cafe && !Playing) { VillageUpdate(); return; }
             if(!Kitchen && !round.Dying && Input.GetKeyDown(KeyCode.T))
@@ -977,6 +978,7 @@ namespace BubbleBubble
         }
         void Pill(float x,float y,float width,float height,Color color)
         {
+            if(width<=height){Dot(x+width/2,y+height/2,width,color);return;}
             Dot(x+height/2,y+height/2,height,color);
             Dot(x+width-height/2,y+height/2,height,color);
             Paint(new(x+height/2,y,width-height,height),color);
@@ -1055,7 +1057,7 @@ namespace BubbleBubble
             if(center.y<490)
             {
                 var old=GUI.matrix;
-                GUIUtility.RotateAroundPivot(-h.facing*360*flight,center);
+                GUI.matrix=old*Around(center,-h.facing*360*flight);
                 Friend(heart?0:4,center.x,center.y,78*Mathf.Min(1,(1-flight)*3));
                 GUI.matrix=old;
             }
@@ -1394,6 +1396,7 @@ namespace BubbleBubble
             var previous=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new((Screen.width-960*s)/2,(Screen.height-540*s)/2,0),Quaternion.identity,new(s,s,1));
             if(settingsOpen){SettingsGUI();GUI.matrix=previous;return;}
+            if(birthdayMode && duelMenu){DuelGUI();GUI.matrix=previous;return;}
             if(birthdayMode && files){FileGUI();GUI.matrix=previous;return;}
             if(birthdayMode && hunting && huntPaused){
                 HuntGUI();

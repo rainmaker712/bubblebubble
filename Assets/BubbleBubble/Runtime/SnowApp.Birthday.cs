@@ -36,7 +36,7 @@ namespace BubbleBubble
             if(toggle) sound.Toggle();
             if(bgm!=0 || fx!=0) sound.Levels(bgm,fx);
             if(toggle || bgm!=0 || fx!=0) audioUntil=Time.unscaledTime+2;
-            Theme theme=leaf>=0?(leaf<2?Theme.Title:Theme.Village):cafe?Theme.Cafe:pantry.fresh || picture==8 || receipt!=null?Theme.Party:
+            Theme theme=duelMenu?Theme.Boss:leaf>=0?(leaf<2?Theme.Title:Theme.Village):cafe?Theme.Cafe:pantry.fresh || picture==8 || receipt!=null?Theme.Party:
                 title?Theme.Title:hunting?(Hunt.Boss?Theme.Boss:Theme.Meadow):field?Theme.Meadow:Playing?(round.Arena || round.HoneyBee?Theme.Boss:Theme.Dungeon):
                 quest.step==Step.Done?Theme.Party:Theme.Village;
             sound.Track(theme,!cafe && (paused || huntPaused || settingsOpen || growthOpen || skills || picture>=0 && picture!=8));
@@ -107,7 +107,17 @@ namespace BubbleBubble
         }
         void Pass(Step step)
         {
+            if(step!=quest.step)return;
+            if(quest.NeedsStory){OpenStoryHunt();return;}
             if(!quest.Advance(step)) return;
+            switch(step){
+                case Step.Ghost:bubbleUntil=Time.time+3;
+                    Talk(1,"딸기 유령","길 잃은 고양이한테 줄 딸기를 찾고 있었어.\n이제 같이 나눠 먹자! 남은 딸기를 주워 줘.");break;
+                case Step.Berry:Hint("딸기 획득! 소원아에게 가져가요.");break;
+                case Step.Delivery:TurnBook(0);break;
+                case Step.Badge:atlas=false;skills=true;break;
+                default:Hint(Goal);break;
+            }
             SaveBirthday();
             if(step!=Step.Party) sound.Play(step==Step.Badge?"promote":step==Step.Delivery?"coin":step==Step.Ghost?"bubble":"return");
         }
@@ -171,6 +181,7 @@ namespace BubbleBubble
             var s=quest.step;
             if(i>=6)
             {
+                if(s==Step.Gather && quest.NeedsStory){OpenStoryHunt();return;}
                 if(quest.Collect(i-6)) { SaveBirthday(); sound.Play("drop"+(i-6)); Hint(names[i]+" 획득!"); }
                 return;
             }
@@ -178,14 +189,14 @@ namespace BubbleBubble
             switch(s)
             {
                 case Step.Invite:
-                    Talk(0,"소원아","친구 30명이 오는데 냉장고가 텅 비었어!\n저기 낙콩과 무닝이 뭔가 봤대.",()=>Pass(s)); break;
+                    Talk(0,"소원아","친구 30명이 오는데 딸기가 사라졌어!\n저기 낙콩과 무닝이 뭔가 봤대.",()=>Pass(s)); break;
                 case Step.Teachers:
                     Talk(1,"낙콩과 무닝","우리도 마지막 쿠키를 반씩 나눠 먹었어.\n딸기 유령을 누르면 다가가서 공격해!",()=>Pass(s)); break;
                 case Step.Ghost:
-                    bubbleUntil=Time.time+3; Pass(s); Hint("떨어진 딸기를 눌러서 꺼내요!"); break;
-                case Step.Berry: Pass(s); Hint("딸기 획득!  소원아에게 가져가요."); break;
+                    Pass(s); break;
+                case Step.Berry: Pass(s); break;
                 case Step.Delivery:
-                    Talk(1,"소원아  ·  50코인","딸기로 우유를 만들었어. 고마워!\n오늘은 푹 쉬어. 잘 자, 포치코!",()=>{Pass(s); TurnBook(0);}); break;
+                    Talk(1,"소원아  ·  50코인","딸기로 우유를 만들었어. 고마워!\n오늘은 푹 쉬어. 잘 자, 포치코!",()=>Pass(s)); break;
                 case Step.Lab:
                     Talk(2,"쥬공록","낙콩과 무닝의 해독제를 만들자!\n별방울, 하트이슬, 무지갯빛을 찾아 줄래?",()=>Pass(s)); break;
                 case Step.Potion:
@@ -196,7 +207,7 @@ namespace BubbleBubble
                     Talk(5,"구름 친구의 무기 수업","내 구름 분신 셋을 맞혀 봐! 반격하지 않을게.\n1 검 · 2 지팡이 · 3 활로 바꾸고 적을 눌러 봐.",()=>OpenHunt(true));
                     break;
                 case Step.Badge:
-                    Talk(5,"첫 전직  ·  마법 모자의 세 가지 무기","수첩에서 이름 아래 버튼을 눌러 무기를 골라 봐.\n검은 앞줄, 지팡이는 무리, 활은 먼 적을 노려!",()=>{Pass(s);atlas=false;skills=true;}); break;
+                    Talk(5,"첫 전직  ·  마법 모자의 세 가지 무기","수첩에서 이름 아래 버튼을 눌러 무기를 골라 봐.\n검은 앞줄, 지팡이는 무리, 활은 먼 적을 노려!",()=>Pass(s)); break;
                 case Step.Travel:
                     Talk(6,Goal,"재료를 숨긴 부하들을 따라가면 보스가 나와요.\n적을 눌러 공격해요. 1 검 · 2 지팡이 · 3 활 · G 기술",()=>OpenHunt()); break;
                 case Step.Shadow:
@@ -246,7 +257,8 @@ namespace BubbleBubble
             }
             if(Key(KeyCode.V) && picture<0 && !skills && !field){ TurnBook(0); return; }
             if(title) {
-                if(Key(KeyCode.Alpha4))StartRainbow(1);
+                if(Key(KeyCode.Alpha5)){duelMenu=true;duel=null;return;}
+                else if(Key(KeyCode.Alpha4))StartRainbow(1);
                 else if(ok||Key(KeyCode.Alpha1)) Begin(1);
                 else if(Key(KeyCode.Alpha2)) Begin(2);
                 else if(Key(KeyCode.Alpha3)) Begin(3);
@@ -316,7 +328,7 @@ namespace BubbleBubble
         void Cover()
         {
             Paint(new(0,0,960,540),new(.15f,.08f,.24f,.40f));
-            Panel(46,32,868,480,Plum);Panel(46,25,868,480,Paper);
+            Panel(46,32,868,496,Plum);Panel(46,25,868,496,Paper);
             Caption(66,33,828,57,"포치코와 하트링의 모험",31,Plum);
             if(Button(790,34,98,"O  설정",Ice))ToggleSettings();
             Panel(73,98,398,253,new(1,.87f,.87f));Panel(489,98,398,253,new(.82f,.91f,1));
@@ -334,7 +346,7 @@ namespace BubbleBubble
             if(Button(279,417,191,"V  그림책",Ice))TurnBook(0);
             if(Button(489,417,192,"2부 함께하기",Pink))StartRainbow(3);
             if(Button(693,417,194,"F9  불러오기",Ice))OpenFiles(true);
-            Caption(66,464,828,34,"J  필드 사냥      K  성장 수첩      F5  저장      O  설정      M  음소거      [ ]  음악      - =  효과음",15,Plum);
+            if(Button(74,470,813,"5   무지개 대장전   ·   직접 싸우기 / 구경하기",Gold)){duelMenu=true;duel=null;}
         }
         void TownSpot(int i)
         {
@@ -373,10 +385,11 @@ namespace BubbleBubble
             float sway=Mathf.Sin(phase);
             var pivot=pos+new Vector2(0,-30-7*Mathf.Abs(sway)+Mathf.Sin(Time.time*5+(heart?2:0))*2);
             var saved=GUI.matrix;
-            GUIUtility.RotateAroundPivot(7*sway+(heart?-1:1)*18*Mathf.Sin(swing*Mathf.PI),pivot);
+            GUI.matrix=saved*Around(pivot,7*sway+(heart?-1:1)*18*Mathf.Sin(swing*Mathf.PI));
             Friend(heart?0:4,pivot.x,pivot.y,76+6*swing);
-            GUI.matrix=saved;
             HeldWeapon(pivot,heart,hunting);
+            GUI.matrix=saved;
+            if(Stats.CardSet)Sticker("bow",pivot.x+12,pivot.y-31,26,24);
             if(CloudSet)Sticker("spark",pivot.x-14,pivot.y-32,22,22);
         }
         void VillageGUI()
@@ -416,7 +429,7 @@ namespace BubbleBubble
                 Comic(picture,96,127,315,279);
                 Caption(420,147,445,48,speaker,21,Plum);
                 Caption(423,210,439,88,line,17,Ink);
-                if(Button(536,338,215,after==null?"Enter   좋아!":"Enter   다음",Gold)) ReadNext();
+                if(Button(536,338,215,after==null?"Enter   좋아!":quest.NeedsStory && (quest.step!=Step.Potion || picture==5)?"Enter   사냥 시작":"Enter   다음",Gold)) ReadNext();
                 return;
             }
             if(skills) { GrowthGUI(); return; }
